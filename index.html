@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>yastarefas</title>
+<meta name="claude:search" content="Um app pessoal de tarefas para celular, parecido com um Notion simplificado. Organize tarefas por projeto, com prioridade, prazo, checklist e notas, em lista, visão de hoje ou quadro kanban. Lembretes viram notificações no celular quando instalado como app.">
+<meta name="theme-color" content="#1240e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="yastarefas">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#eef1fb);--mute:light-dark(#5b6275,#9aa3bd);
+--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d9e0f5,#232b45);--blue:#1240e0;--blue2:light-dark(#1240e0,#7d9bff);
+--red:light-dark(#c8102e,#ff6b7f);--amber:light-dark(#a35a00,#ffb44d);--ok:light-dark(#0f7a4a,#4fd69c);--card:light-dark(#fff,#10152a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+header{background:var(--blue);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1240px;margin:auto}
+header h1{font-size:34px;font-weight:700}
+header p{margin:4px 0 0;opacity:.85;font-size:15px}
+.icon-btn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff}
+.icon-btn svg{width:22px;height:22px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:1240px;margin:16px auto 0}
+.stat{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font:700 26px/1 "Space Grotesk",sans-serif}
+.stat span{font-size:13px;opacity:.85}
+main{max-width:1240px;margin:auto;padding:16px}
+.search{display:flex;gap:8px;margin-bottom:12px}
+.search input{flex:1;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--zone);font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.sec{margin:18px 0 8px;display:flex;align-items:baseline;justify-content:space-between}
+.sec h2{font-size:19px;font-weight:600}
+.sec span{color:var(--mute);font-size:14px}
+.sec.late h2{color:var(--red)}
+.list{display:grid;gap:8px}
+.task{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.task.done .ttl{text-decoration:line-through;color:var(--mute)}
+.check{width:28px;height:28px;flex:none;border-radius:8px;border:2px solid var(--mute);display:grid;place-items:center;margin-top:1px}
+.check svg{width:16px;height:16px;opacity:0}
+.task.done .check{background:var(--ok);border-color:var(--ok);color:#fff}.task.done .check svg{opacity:1}
+.task.doing .check{border-color:var(--blue2);background:linear-gradient(90deg,var(--blue2) 50%,transparent 50%)}
+.tbody{flex:1;text-align:left;padding:0}
+.ttl{font-weight:600;display:block;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:4px;font-size:13px;color:var(--mute);align-items:center}
+.meta .late{color:var(--red);font-weight:600}.meta .today{color:var(--blue2);font-weight:600}
+.prio{font-weight:600}.p2{color:var(--red)}.p1{color:var(--amber)}
+.bar{height:6px;border-radius:3px;background:var(--zone);overflow:hidden;width:60px;display:inline-block}
+.bar i{display:block;height:100%;background:var(--ok)}
+.empty{text-align:center;color:var(--mute);padding:40px 16px;border:2px dashed var(--line);border-radius:16px}
+.empty b{display:block;color:var(--ink);font:600 19px "Space Grotesk",sans-serif;margin-bottom:4px}
+/* board */
+.board{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;margin:0 -16px;padding-inline:16px;scroll-padding-inline:16px}
+.col{flex:0 0 min(86%,360px);scroll-snap-align:start;background:var(--zone);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.col h3{font-size:17px;display:flex;justify-content:space-between;padding:2px 4px 6px}
+.col h3 span{color:var(--mute);font-family:Inter;font-weight:500}
+.mv{display:flex;gap:6px;margin-top:8px}
+.mv button{height:36px;padding:0 12px;border-radius:10px;background:var(--zone);font-size:13px;font-weight:600}
+/* projects */
+.proj{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;border-left:6px solid var(--c)}
+.proj h3{font-size:19px;margin-bottom:6px}
+.proj .pb{height:8px;border-radius:4px;background:var(--zone);overflow:hidden;margin:8px 0 4px}
+.proj .pb i{display:block;height:100%;background:var(--c)}
+.proj small{color:var(--mute);font-size:13px}
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);height:52px;justify-content:center;border-radius:12px}
+nav button svg{width:22px;height:22px}
+nav button[aria-current=page]{color:var(--blue2);font-weight:600}
+nav .add{background:var(--blue);color:#fff;border-radius:16px;margin:0 6px}
+nav .add svg{width:28px;height:28px}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(5,8,20,.5);z-index:10;display:none}
+.scrim.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--bg);border-radius:20px 20px 0 0;z-index:11;padding:8px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .22s ease;max-width:640px;margin:auto}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.sheet h2{font-size:24px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px;font-weight:500}
+.f{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--zone);font-size:16px}
+textarea.f{min-height:90px;resize:vertical}
+.ttl-in{font:600 20px "Space Grotesk",sans-serif;background:none;border:0;border-bottom:2px solid var(--line);border-radius:0;padding:8px 0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:flex;background:var(--zone);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;height:38px;border-radius:9px;font-size:14px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
+.subs{display:grid;gap:6px}
+.sub{display:flex;gap:8px;align-items:center}
+.sub input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok);flex:none}
+.sub input[type=text]{flex:1;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 0;font-size:16px}
+.sub button{width:36px;height:36px;color:var(--mute);font-size:20px}
+.btns{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.btn{height:48px;padding:0 18px;border-radius:12px;font-weight:600;background:var(--zone)}
+.btn.pri{background:var(--blue);color:#fff;flex:1}
+.btn.del{color:var(--red)}
+.link{color:var(--blue2);font-weight:600;font-size:14px;height:36px}
+.colors{display:flex;gap:8px;flex-wrap:wrap}
+.colors button{width:40px;height:40px;border-radius:50%;border:3px solid transparent}
+.colors button[aria-pressed=true]{border-color:var(--ink)}
+.set{display:grid;gap:10px}
+.set .btn{text-align:left;width:100%}
+.note{font-size:14px;color:var(--mute);margin:6px 0}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:20;width:max-content;max-width:calc(100% - 32px);font-size:15px}
+.toast.on{display:flex}
+.toast button{color:var(--bg);font-weight:700;text-decoration:underline;height:36px;padding:0 6px}
+.banner{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px}
+.banner .btn{height:40px;font-size:14px;background:var(--blue);color:#fff;flex:none}
+.hint{font-size:13px;color:var(--mute);margin:14px 0 0}
+@media(min-width:900px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}.board{margin:0;padding-inline:0}.col{flex:1 1 0}}
+@media(prefers-reduced-motion:reduce){.sheet{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1 id="hTitle">Hoje</h1><p id="hDate"></p></div>
+    <button class="icon-btn" id="openSet" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sLate">0</b><span>atrasadas</span></div>
+    <div class="stat"><b id="sToday">0</b><span>para hoje</span></div>
+    <div class="stat"><b id="sDoing">0</b><span>fazendo</span></div>
+  </div>
+</header>
+
+<main>
+  <div id="notifBanner" class="banner" hidden><span>Ative as notificações para receber os lembretes.</span><button class="btn" id="bannerOn">Ativar</button></div>
+  <div class="search"><input id="q" type="search" placeholder="Buscar tarefas…" aria-label="Buscar tarefas" autocomplete="off"></div>
+  <div class="chips" id="projChips"></div>
+  <div id="view"></div>
+</main>
+
+<nav>
+  <button data-v="hoje" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</button>
+  <button data-v="todas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Tarefas</button>
+  <button class="add" id="addBtn" aria-label="Nova tarefa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-v="quadro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Quadro</button>
+  <button data-v="projetos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projetos</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+
+<section class="sheet" id="taskSheet" role="dialog" aria-modal="true" aria-labelledby="tsH">
+  <div class="grab"></div>
+  <h2 id="tsH">Nova tarefa</h2>
+  <form id="tForm">
+    <input class="f ttl-in" id="tTitle" placeholder="O que precisa ser feito?" required aria-label="Título">
+    <label for="tProj">Projeto</label>
+    <select class="f" id="tProj"></select>
+    <label>Status</label>
+    <div class="seg" id="tStatus"><button type="button" data-s="todo">A fazer</button><button type="button" data-s="doing">Fazendo</button><button type="button" data-s="done">Feito</button></div>
+    <label>Prioridade</label>
+    <div class="seg" id="tPrio"><button type="button" data-p="0">Baixa</button><button type="button" data-p="1">Média</button><button type="button" data-p="2">Alta</button></div>
+    <div class="row">
+      <div><label for="tDue">Prazo</label><input class="f" type="date" id="tDue"></div>
+      <div><label for="tTime">Horário</label><input class="f" type="time" id="tTime"></div>
+    </div>
+    <label for="tRemind">Lembrete</label>
+    <select class="f" id="tRemind">
+      <option value="-1">Sem lembrete</option>
+      <option value="0">Na hora</option>
+      <option value="15">15 min antes</option>
+      <option value="60">1 hora antes</option>
+      <option value="1440">1 dia antes</option>
+    </select>
+    <label>Checklist</label>
+    <div class="subs" id="tSubs"></div>
+    <button type="button" class="link" id="addSub">+ Adicionar item</button>
+    <label for="tNotes">Notas</label>
+    <textarea class="f" id="tNotes" placeholder="Links, ideias, detalhes da task…"></textarea>
+    <div class="btns">
+      <button type="button" class="btn del" id="tDel">Excluir</button>
+      <button type="button" class="btn" id="tIcs">Agenda</button>
+      <button type="submit" class="btn pri">Salvar</button>
+    </div>
+  </form>
+</section>
+
+<section class="sheet" id="projSheet" role="dialog" aria-modal="true" aria-labelledby="psH">
+  <div class="grab"></div>
+  <h2 id="psH">Novo projeto</h2>
+  <form id="pForm">
+    <label for="pName">Nome</label>
+    <input class="f" id="pName" required placeholder="Ex.: API de pagamentos">
+    <label>Cor</label>
+    <div class="colors" id="pColors"></div>
+    <div class="btns">
+      <button type="button" class="btn del" id="pDel">Excluir</button>
+      <button type="submit" class="btn pri">Salvar</button>
+    </div>
+  </form>
+</section>
+
+<section class="sheet" id="setSheet" role="dialog" aria-modal="true" aria-labelledby="ssH">
+  <div class="grab"></div>
+  <h2 id="ssH">Configurações</h2>
+  <div class="set">
+    <button class="btn" id="sNotif">Ativar notificações</button>
+    <p class="note" id="sNotifNote"></p>
+    <button class="btn" id="sTest">Enviar notificação de teste</button>
+    <button class="btn" id="sExport">Baixar backup (.json)</button>
+    <button class="btn" id="sCopy">Copiar backup</button>
+    <label class="btn" style="display:flex;align-items:center;margin:0;color:inherit;font-size:16px">Restaurar backup<input type="file" id="sImport" accept="application/json,.json" hidden></label>
+    <button class="btn" id="sClearDone">Apagar tarefas concluídas</button>
+    <button class="btn del" id="sReset">Apagar tudo</button>
+  </div>
+  <p class="hint">Seus dados ficam só neste aparelho. Faça backup de vez em quando.</p>
+</section>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo">Desfazer</button></div>
+
+<script>
+{
+const KEY='tarefas.v1';
+const COLORS=['#1240e0','#c8102e','#0f7a4a','#a35a00','#7b2cbf','#0d7680','#d6336c','#495057'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>ymd(new Date());
+const addDays=(n)=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+
+let db=load();
+let view=location.hash.slice(1)||'hoje';
+let projFilter='all';
+let editing=null, editingProj=null, undo=null;
+
+function seed(){
+  const p=[{id:'p1',name:'App de delivery',color:COLORS[0]},{id:'p2',name:'Portfólio',color:COLORS[2]},{id:'p3',name:'Freela loja',color:COLORS[1]}];
+  const t=(title,projectId,status,prio,due,time,subs,notes)=>({id:uid(),title,projectId,status,prio,due,time:time||'',remind:time?15:-1,notified:due<today(),subs:(subs||[]).map(([x,d])=>({id:uid(),t:x,d})),notes:notes||'',created:Date.now(),doneAt:status==='done'?Date.now():null});
+  return {projects:p,tasks:[
+    t('Corrigir bug do carrinho vazio','p1','doing',2,today(),'15:00',[['Reproduzir no Android',true],['Escrever teste',false],['Abrir PR',false]],'Acontece quando o usuário remove o último item.'),
+    t('Revisar PR de autenticação','p1','todo',1,today(),'17:30'),
+    t('Configurar CI no GitHub Actions','p1','todo',1,addDays(2)),
+    t('Escrever README do projeto','p2','todo',0,addDays(4)),
+    t('Enviar orçamento para o cliente','p3','todo',2,addDays(-1),'10:00'),
+    t('Deploy da landing page','p2','done',1,addDays(-2)),
+  ],sample:true};
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&Array.isArray(d.tasks))return d}}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+
+const proj=id=>db.projects.find(p=>p.id===id);
+function dueAt(t){if(!t.due)return null;const d=parseD(t.due);if(t.time){const [h,m]=t.time.split(':').map(Number);d.setHours(h,m)}else d.setHours(9,0);return d}
+function remindAt(t){const d=dueAt(t);if(!d||t.remind<0)return null;return new Date(d.getTime()-t.remind*60000)}
+function dueLabel(t){
+  if(!t.due)return '';
+  const td=today(),diff=Math.round((parseD(t.due)-parseD(td))/864e5);
+  let s,c='';
+  if(diff===0){s='Hoje';c='today'}else if(diff===1)s='Amanhã';else if(diff===-1)s='Ontem';
+  else s=parseD(t.due).toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+  if(diff<0&&t.status!=='done')c='late';
+  return `<span class="${c}">${s}${t.time?' · '+esc(t.time):''}</span>`;
+}
+const isLate=t=>t.status!=='done'&&t.due&&(t.due<today()||(t.due===today()&&t.time&&dueAt(t)<new Date()));
+const PRIO=['Baixa','Média','Alta'];
+
+function card(t,board){
+  const p=proj(t.projectId),done=t.subs.filter(s=>s.d).length;
+  const moves=board?`<div class="mv">${t.status!=='todo'?`<button data-mv="${t.id}" data-to="${t.status==='done'?'doing':'todo'}">← Voltar</button>`:''}${t.status!=='done'?`<button data-mv="${t.id}" data-to="${t.status==='todo'?'doing':'done'}">Avançar →</button>`:''}</div>`:'';
+  return `<div class="task ${t.status}">
+    <button class="check" data-tog="${t.id}" aria-label="${t.status==='done'?'Reabrir':'Concluir'} ${esc(t.title)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg></button>
+    <div class="tbody"><button class="tbody" data-ed="${t.id}" style="width:100%"><span class="ttl">${esc(t.title)}</span>
+      <span class="meta">${p?`<span><i class="dot" style="background:${esc(p.color)}"></i> ${esc(p.name)}</span>`:''}${dueLabel(t)}${t.prio>0?`<span class="prio p${t.prio}">${PRIO[t.prio]}</span>`:''}${t.subs.length?`<span><span class="bar"><i style="width:${done/t.subs.length*100}%"></i></span> ${done}/${t.subs.length}</span>`:''}${t.remind>=0&&t.due&&t.status!=='done'?'<svg aria-label="com lembrete" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>':''}</span></button>${moves}</div>
+  </div>`;
+}
+const sortT=(a,b)=>(a.status==='done')-(b.status==='done')||(a.due||'9999').localeCompare(b.due||'9999')||(a.time||'99').localeCompare(b.time||'99')||b.prio-a.prio;
+function filtered(){
+  const q=$('#q').value.trim().toLowerCase();
+  return db.tasks.filter(t=>(projFilter==='all'||t.projectId===projFilter)&&(!q||(t.title+' '+t.notes+' '+t.subs.map(s=>s.t).join(' ')).toLowerCase().includes(q))).sort(sortT);
+}
+function group(title,items,cls){if(!items.length)return '';return `<div class="sec ${cls||''}"><h2>${title}</h2><span>${items.length}</span></div><div class="list">${items.map(t=>card(t)).join('')}</div>`}
+const emptyBox=(a,b)=>`<div class="empty"><b>${a}</b>${b}</div>`;
+
+function render(){
+  const all=filtered(),td=today(),wk=addDays(7);
+  const open=db.tasks.filter(t=>t.status!=='done');
+  $('#sLate').textContent=open.filter(isLate).length;
+  $('#sToday').textContent=open.filter(t=>t.due===td).length;
+  $('#sDoing').textContent=open.filter(t=>t.status==='doing').length;
+  $('#hDate').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  document.querySelectorAll('nav [data-v]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view?'page':'false'));
+  $('#hTitle').textContent={hoje:'Hoje',todas:'Tarefas',quadro:'Quadro',projetos:'Projetos'}[view];
+  $('#projChips').innerHTML=view==='projetos'?'':[`<button class="chip" data-pf="all" aria-pressed="${projFilter==='all'}">Todos</button>`].concat(db.projects.map(p=>`<button class="chip" data-pf="${p.id}" aria-pressed="${projFilter===p.id}"><i class="dot" style="background:${esc(p.color)}"></i>${esc(p.name)}</button>`)).join('');
+  $('.search').hidden=view==='projetos';
+  let h='';
+  const sample=db.sample?'<p class="hint" style="margin:0 0 8px">Tarefas de exemplo — apague quando quiser em Configurações › Apagar tudo.</p>':'';
+  if(view==='hoje'){
+    const o=all.filter(t=>t.status!=='done');
+    const late=o.filter(t=>t.due&&t.due<td),now=o.filter(t=>t.due===td),doing=o.filter(t=>t.status==='doing'&&t.due!==td&&!(t.due&&t.due<td)),next=o.filter(t=>t.due>td&&t.due<=wk&&t.status!=='doing');
+    const doneToday=all.filter(t=>t.status==='done'&&t.doneAt&&ymd(new Date(t.doneAt))===td);
+    h=group('Atrasadas',late,'late')+group('Hoje',now)+group('Em andamento',doing)+group('Próximos 7 dias',next)+group('Concluídas hoje',doneToday);
+    if(!late.length&&!now.length&&!doing.length&&!next.length)h=emptyBox('Dia livre','Nada com prazo para esta semana. Toque em + para criar.')+h;
+  }else if(view==='todas'){
+    const o=all.filter(t=>t.status!=='done');
+    h=group('Fazendo',o.filter(t=>t.status==='doing'))+group('A fazer',o.filter(t=>t.status==='todo'))+group('Concluídas',all.filter(t=>t.status==='done').slice(0,50));
+    if(!all.length)h=emptyBox('Nenhuma tarefa','Toque em + para criar a primeira.');
+  }else if(view==='quadro'){
+    const cols=[['todo','A fazer'],['doing','Fazendo'],['done','Feito']];
+    h=`<div class="board">${cols.map(([s,n])=>{const it=all.filter(t=>t.status===s);return `<div class="col"><h3>${n}<span>${it.length}</span></h3>${it.map(t=>card(t,true)).join('')||'<p class="note" style="padding:4px">Vazio</p>'}</div>`}).join('')}</div>`;
+  }else{
+    h=db.projects.map(p=>{const ts=db.tasks.filter(t=>t.projectId===p.id),d=ts.filter(t=>t.status==='done').length,l=ts.filter(isLate).length;
+      return `<button class="proj" style="--c:${esc(p.color)}" data-op="${p.id}"><h3>${esc(p.name)}</h3><div class="pb"><i style="width:${ts.length?d/ts.length*100:0}%"></i></div><small>${d} de ${ts.length} concluídas${l?` · <span style="color:var(--red)">${l} atrasada${l>1?'s':''}</span>`:''}</small></button>`}).join('');
+    h=`<div class="list">${h}</div><div class="btns"><button class="btn pri" id="newProj">+ Novo projeto</button></div><p class="hint">Toque num projeto para ver as tarefas dele. Segure para editar.</p>`;
+  }
+  $('#view').innerHTML=sample+h;
+  notifBanner();
+}
+
+/* sheets */
+function openSheet(id){$('#scrim').classList.add('on');$(id).classList.add('on');}
+function closeSheets(){$('#scrim').classList.remove('on');document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));}
+$('#scrim').onclick=closeSheets;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
+
+let tState={};
+function segSet(sel,attr,val){document.querySelectorAll(sel+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]==String(val)))}
+function subsRender(){
+  $('#tSubs').innerHTML=tState.subs.map((s,i)=>`<div class="sub"><input type="checkbox" data-si="${i}" ${s.d?'checked':''} aria-label="Feito"><input type="text" data-st="${i}" value="${esc(s.t)}" placeholder="Item"><button type="button" data-sx="${i}" aria-label="Remover item">×</button></div>`).join('');
+}
+function openTask(t){
+  editing=t?t.id:null;
+  tState=t?{...t,subs:t.subs.map(s=>({...s}))}:{status:'todo',prio:1,subs:[],projectId:projFilter!=='all'?projFilter:(db.projects[0]?.id||''),due:view==='hoje'?today():'',time:'',remind:-1,notes:''};
+  $('#tsH').textContent=t?'Editar tarefa':'Nova tarefa';
+  $('#tTitle').value=t?t.title:'';
+  $('#tProj').innerHTML='<option value="">Sem projeto</option>'+db.projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  $('#tProj').value=tState.projectId||'';
+  segSet('#tStatus','s',tState.status);segSet('#tPrio','p',tState.prio);
+  $('#tDue').value=tState.due||'';$('#tTime').value=tState.time||'';$('#tRemind').value=String(tState.remind??-1);$('#tNotes').value=tState.notes||'';
+  $('#tDel').hidden=!t;$('#tIcs').hidden=!t;
+  subsRender();openSheet('#taskSheet');
+  if(!t)setTimeout(()=>$('#tTitle').focus(),250);
+}
+$('#tStatus').onclick=e=>{const b=e.target.closest('button');if(b){tState.status=b.dataset.s;segSet('#tStatus','s',b.dataset.s)}};
+$('#tPrio').onclick=e=>{const b=e.target.closest('button');if(b){tState.prio=+b.dataset.p;segSet('#tPrio','p',b.dataset.p)}};
+$('#addSub').onclick=()=>{tState.subs.push({id:uid(),t:'',d:false});subsRender();const ins=$('#tSubs').querySelectorAll('input[type=text]');ins[ins.length-1].focus()};
+$('#tSubs').addEventListener('input',e=>{const i=e.target.dataset.st;if(i!=null)tState.subs[i].t=e.target.value});
+$('#tSubs').addEventListener('change',e=>{const i=e.target.dataset.si;if(i!=null)tState.subs[i].d=e.target.checked});
+$('#tSubs').addEventListener('click',e=>{const i=e.target.dataset.sx;if(i!=null){tState.subs.splice(i,1);subsRender()}});
+$('#tSubs').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.st!=null){e.preventDefault();$('#addSub').click()}});
+$('#tForm').onsubmit=e=>{
+  e.preventDefault();
+  const title=$('#tTitle').value.trim();if(!title)return;
+  const prev=editing?db.tasks.find(t=>t.id===editing):null;
+  const due=$('#tDue').value,time=$('#tTime').value,remind=+$('#tRemind').value;
+  const t={...(prev||{id:uid(),created:Date.now()}),title,projectId:$('#tProj').value,status:tState.status,prio:tState.prio,due,time,remind,notes:$('#tNotes').value,subs:tState.subs.filter(s=>s.t.trim())};
+  if(!prev||prev.due!==due||prev.time!==time||prev.remind!==remind)t.notified=false;
+  t.doneAt=t.status==='done'?(prev?.doneAt||Date.now()):null;
+  if(prev)Object.assign(prev,t);else db.tasks.push(t);
+  db.sample=false;save();closeSheets();render();
+  if(remind>=0&&due&&perm()!=='granted')toast('Ative as notificações para receber o lembrete');
+  else toast(prev?'Tarefa salva':'Tarefa criada');
+};
+$('#tDel').onclick=()=>{const i=db.tasks.findIndex(t=>t.id===editing);if(i<0)return;const [t]=db.tasks.splice(i,1);save();closeSheets();render();toast('Tarefa excluída',()=>{db.tasks.splice(i,0,t);save();render()})};
+$('#tIcs').onclick=()=>{const t=db.tasks.find(x=>x.id===editing);if(t)ics(t)};
+
+/* projects */
+let pColor=COLORS[0];
+function openProj(p){
+  editingProj=p?p.id:null;pColor=p?p.color:COLORS[db.projects.length%COLORS.length];
+  $('#psH').textContent=p?'Editar projeto':'Novo projeto';$('#pName').value=p?p.name:'';$('#pDel').hidden=!p;
+  $('#pColors').innerHTML=COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Cor ${c}" aria-pressed="${c===pColor}"></button>`).join('');
+  openSheet('#projSheet');
+}
+$('#pColors').onclick=e=>{const b=e.target.closest('button');if(b){pColor=b.dataset.c;$('#pColors').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}};
+$('#pForm').onsubmit=e=>{e.preventDefault();const name=$('#pName').value.trim();if(!name)return;
+  if(editingProj)Object.assign(proj(editingProj),{name,color:pColor});else db.projects.push({id:uid(),name,color:pColor});
+  db.sample=false;save();closeSheets();render();toast('Projeto salvo')};
+$('#pDel').onclick=()=>{const p=proj(editingProj);if(!p)return;const snap=JSON.stringify(db);
+  db.projects=db.projects.filter(x=>x.id!==p.id);db.tasks.forEach(t=>{if(t.projectId===p.id)t.projectId=''});if(projFilter===p.id)projFilter='all';
+  save();closeSheets();render();toast('Projeto excluído (tarefas mantidas)',()=>{db=JSON.parse(snap);save();render()})};
+
+/* main clicks */
+let pressT;
+$('#view').addEventListener('click',e=>{
+  const g=e.target.closest('[data-tog],[data-ed],[data-mv],[data-op],#newProj');if(!g)return;
+  if(g.id==='newProj')return openProj();
+  if(g.dataset.op){if(g.dataset.long)return delete g.dataset.long;projFilter=g.dataset.op;go('todas');return}
+  const id=g.dataset.tog||g.dataset.ed||g.dataset.mv,t=db.tasks.find(x=>x.id===id);if(!t)return;
+  if(g.dataset.ed)return openTask(t);
+  const prev=t.status;
+  t.status=g.dataset.tog?(t.status==='done'?'todo':'done'):g.dataset.to;
+  t.doneAt=t.status==='done'?Date.now():null;
+  db.sample=false;save();render();
+  if(t.status==='done')toast('Concluída',()=>{t.status=prev;t.doneAt=null;save();render()});
+});
+$('#view').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-op]');if(!b)return;pressT=setTimeout(()=>{b.dataset.long=1;openProj(proj(b.dataset.op))},550)});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('#view').addEventListener(ev,()=>clearTimeout(pressT)));
+$('#view').addEventListener('contextmenu',e=>{if(e.target.closest('[data-op]'))e.preventDefault()});
+$('#projChips').onclick=e=>{const b=e.target.closest('[data-pf]');if(b){projFilter=b.dataset.pf;render()}};
+$('#q').oninput=render;
+function go(v){view=v;try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}render();scrollTo(0,0)}
+document.querySelectorAll('nav [data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
+window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(['hoje','todas','quadro','projetos'].includes(v)&&v!==view){view=v;render()}});
+$('#addBtn').onclick=()=>openTask();
+
+/* toast */
+let toastT;
+function toast(msg,undoFn){$('#toastMsg').textContent=msg;undo=undoFn||null;$('#toastUndo').hidden=!undoFn;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),4000)}
+$('#toastUndo').onclick=()=>{if(undo)undo();undo=null;$('#toast').classList.remove('on')};
+
+/* notifications */
+let swReg=null;
+const perm=()=>('Notification' in window)?Notification.permission:'unsupported';
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').then(r=>{swReg=r}).catch(()=>{})}catch(e){}}
+async function askNotif(){
+  if(perm()==='unsupported'){toast('Este navegador não suporta notificações. Instale o app na tela inicial.');return}
+  try{const r=await Notification.requestPermission();toast(r==='granted'?'Notificações ativadas':'Permissão negada — libere nas configurações do navegador')}catch(e){toast('Não foi possível pedir permissão aqui')}
+  render();setNote();
+}
+async function notify(title,body,tag){
+  if(perm()!=='granted')return false;
+  const opt={body,tag,icon:'icon-192.png',badge:'icon-192.png',vibrate:[200,100,200],data:{url:location.href.split('#')[0]+'#hoje'}};
+  try{const r=swReg||(navigator.serviceWorker&&await navigator.serviceWorker.getRegistration());if(r){await r.showNotification(title,opt);return true}}catch(e){}
+  try{new Notification(title,opt);return true}catch(e){return false}
+}
+function checkReminders(){
+  const now=new Date();let ch=false;
+  for(const t of db.tasks){
+    if(t.status==='done'||t.notified)continue;
+    const r=remindAt(t);if(!r||r>now)continue;
+    t.notified=true;ch=true;
+    const p=proj(t.projectId);
+    const late=now-r>6*3600e3;
+    notify((late?'Pendente: ':'⏰ ')+t.title,(p?p.name+' · ':'')+'Prazo '+parseD(t.due).toLocaleDateString('pt-BR')+(t.time?' às '+t.time:''),t.id);
+    toast('Lembrete: '+t.title);
+  }
+  if(ch){save();}
+}
+function notifBanner(){
+  const has=db.tasks.some(t=>t.remind>=0&&t.due&&t.status!=='done');
+  $('#notifBanner').hidden=!(has&&perm()==='default');
+}
+function setNote(){
+  const p=perm();
+  $('#sNotifNote').textContent=p==='granted'?'Notificações ativas neste aparelho.':p==='denied'?'Bloqueadas — libere nas configurações do navegador/app.':p==='unsupported'?'No iPhone, as notificações só funcionam depois de adicionar o app à Tela de Início (iOS 16.4+).':'Ainda não ativadas.';
+  $('#sNotif').hidden=p==='granted';
+}
+$('#bannerOn').onclick=askNotif;$('#sNotif').onclick=askNotif;
+$('#sTest').onclick=async()=>{if(perm()!=='granted')return askNotif();const ok=await notify('Tudo certo!','Você vai receber os lembretes assim.','teste');toast(ok?'Notificação enviada':'Falhou ao notificar')};
+setInterval(checkReminders,20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkReminders();render()}});
+
+/* calendar (.ics) — garante alarme pelo calendário do celular */
+function ics(t){
+  const d=dueAt(t);if(!d){toast('Defina um prazo primeiro');return}
+  const f=x=>x.getUTCFullYear()+pad(x.getUTCMonth()+1)+pad(x.getUTCDate())+'T'+pad(x.getUTCHours())+pad(x.getUTCMinutes())+'00Z';
+  const e=new Date(d.getTime()+30*60000),tx=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  const body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//tarefas//pt-BR','BEGIN:VEVENT','UID:'+t.id+'@tarefas','DTSTAMP:'+f(new Date()),'DTSTART:'+f(d),'DTEND:'+f(e),'SUMMARY:'+tx(t.title),'DESCRIPTION:'+tx(t.notes||''),
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+tx(t.title),'TRIGGER:-PT'+Math.max(0,t.remind)+'M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  download(body,'tarefa.ics','text/calendar');
+}
+function download(text,name,type){
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Arquivo gerado')}catch(e){toast('Download indisponível aqui')}
+}
+
+/* settings */
+$('#openSet').onclick=()=>{setNote();openSheet('#setSheet')};
+$('#sExport').onclick=()=>download(JSON.stringify(db,null,1),'tarefas-backup-'+today()+'.json','application/json');
+$('#sCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(db));toast('Backup copiado')}catch(e){toast('Não foi possível copiar')}};
+$('#sImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.tasks)||!Array.isArray(d.projects))throw 0;const snap=db;db=d;save();closeSheets();render();toast('Backup restaurado',()=>{db=snap;save();render()})}catch(err){toast('Arquivo inválido')}e.target.value=''};
+$('#sClearDone').onclick=()=>{const snap=JSON.stringify(db);const n=db.tasks.filter(t=>t.status==='done').length;db.tasks=db.tasks.filter(t=>t.status!=='done');save();closeSheets();render();toast(n+' concluída(s) apagada(s)',()=>{db=JSON.parse(snap);save();render()})};
+$('#sReset').onclick=()=>{const snap=JSON.stringify(db);db={projects:[],tasks:[],sample:false};projFilter='all';save();closeSheets();render();toast('Tudo apagado',()=>{db=JSON.parse(snap);save();render()})};
+
+if(!['hoje','todas','quadro','projetos'].includes(view))view='hoje';
+render();checkReminders();
+}
+</script>
+</body>
+</html>
