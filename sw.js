@@ -1,5 +1,5 @@
 // Service worker: funciona offline e abre o app ao tocar na notificação.
-const CACHE = 'yastarefas-v1';
+const CACHE = 'yastarefas-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

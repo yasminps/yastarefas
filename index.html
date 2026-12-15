@@ -214,6 +214,7 @@ textarea.f{min-height:90px;resize:vertical}
     <button class="btn" id="sExport">Baixar backup (.json)</button>
     <button class="btn" id="sCopy">Copiar backup</button>
     <label class="btn" style="display:flex;align-items:center;margin:0;color:inherit;font-size:16px">Restaurar backup<input type="file" id="sImport" accept="application/json,.json" hidden></label>
+    <button class="btn" id="sClearSample">Remover tarefas de exemplo</button>
     <button class="btn" id="sClearDone">Apagar tarefas concluídas</button>
     <button class="btn del" id="sReset">Apagar tudo</button>
   </div>
@@ -242,7 +243,7 @@ let editing=null, editingProj=null, undo=null;
 
 function seed(){
   const p=[{id:'p1',name:'App de delivery',color:COLORS[0]},{id:'p2',name:'Portfólio',color:COLORS[2]},{id:'p3',name:'Freela loja',color:COLORS[1]}];
-  const t=(title,projectId,status,prio,due,time,subs,notes)=>({id:uid(),title,projectId,status,prio,due,time:time||'',remind:time?15:-1,notified:due<today(),subs:(subs||[]).map(([x,d])=>({id:uid(),t:x,d})),notes:notes||'',created:Date.now(),doneAt:status==='done'?Date.now():null});
+  const t=(title,projectId,status,prio,due,time,subs,notes)=>({id:uid(),title,projectId,status,prio,due,time:time||'',remind:time?15:-1,notified:due<today(),subs:(subs||[]).map(([x,d])=>({id:uid(),t:x,d})),notes:notes||'',created:Date.now(),sample:true,doneAt:status==='done'?Date.now():null});
   return {projects:p,tasks:[
     t('Corrigir bug do carrinho vazio','p1','doing',2,today(),'15:00',[['Reproduzir no Android',true],['Escrever teste',false],['Abrir PR',false]],'Acontece quando o usuário remove o último item.'),
     t('Revisar PR de autenticação','p1','todo',1,today(),'17:30'),
@@ -269,6 +270,7 @@ function dueLabel(t){
 }
 const isLate=t=>t.status!=='done'&&t.due&&(t.due<today()||(t.due===today()&&t.time&&dueAt(t)<new Date()));
 const PRIO=['Baixa','Média','Alta'];
+const SAMPLE_TITLES=['Corrigir bug do carrinho vazio','Revisar PR de autenticação','Configurar CI no GitHub Actions','Escrever README do projeto','Enviar orçamento para o cliente','Deploy da landing page'];
 
 function card(t,board){
   const p=proj(t.projectId),done=t.subs.filter(s=>s.d).length;
@@ -299,7 +301,7 @@ function render(){
   $('#projChips').innerHTML=view==='projetos'?'':[`<button class="chip" data-pf="all" aria-pressed="${projFilter==='all'}">Todos</button>`].concat(db.projects.map(p=>`<button class="chip" data-pf="${p.id}" aria-pressed="${projFilter===p.id}"><i class="dot" style="background:${esc(p.color)}"></i>${esc(p.name)}</button>`)).join('');
   $('.search').hidden=view==='projetos';
   let h='';
-  const sample=db.sample?'<p class="hint" style="margin:0 0 8px">Tarefas de exemplo — apague quando quiser em Configurações › Apagar tudo.</p>':'';
+  const sample=sampleTasks().length?'<div class="banner"><span>Estas são tarefas de exemplo.</span><button class="btn" data-clear-sample>Remover exemplos</button></div>':'';
   if(view==='hoje'){
     const o=all.filter(t=>t.status!=='done');
     const late=o.filter(t=>t.due&&t.due<td),now=o.filter(t=>t.due===td),doing=o.filter(t=>t.status==='doing'&&t.due!==td&&!(t.due&&t.due<td)),next=o.filter(t=>t.due>td&&t.due<=wk&&t.status!=='doing');
@@ -470,10 +472,21 @@ function download(text,name,type){
 }
 
 /* settings */
-$('#openSet').onclick=()=>{setNote();openSheet('#setSheet')};
+$('#openSet').onclick=()=>{setNote();$('#sClearSample').hidden=!sampleTasks().length;openSheet('#setSheet')};
 $('#sExport').onclick=()=>download(JSON.stringify(db,null,1),'tarefas-backup-'+today()+'.json','application/json');
 $('#sCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(db));toast('Backup copiado')}catch(e){toast('Não foi possível copiar')}};
 $('#sImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.tasks)||!Array.isArray(d.projects))throw 0;const snap=db;db=d;save();closeSheets();render();toast('Backup restaurado',()=>{db=snap;save();render()})}catch(err){toast('Arquivo inválido')}e.target.value=''};
+function sampleTasks(){return db.tasks.filter(t=>t.sample||(SAMPLE_TITLES.includes(t.title)&&['p1','p2','p3'].includes(t.projectId)))}
+function clearSample(){
+  const snap=JSON.stringify(db),st=sampleTasks();if(!st.length){toast('Não há tarefas de exemplo');return}
+  db.tasks=db.tasks.filter(t=>!st.includes(t));
+  db.projects=db.projects.filter(p=>!['p1','p2','p3'].includes(p.id)||db.tasks.some(t=>t.projectId===p.id));
+  if(!proj(projFilter))projFilter='all';
+  db.sample=false;save();closeSheets();render();
+  toast(st.length+' exemplo(s) removido(s)',()=>{db=JSON.parse(snap);save();render()});
+}
+$('#sClearSample').onclick=clearSample;
+$('#view').addEventListener('click',e=>{if(e.target.closest('[data-clear-sample]'))clearSample()});
 $('#sClearDone').onclick=()=>{const snap=JSON.stringify(db);const n=db.tasks.filter(t=>t.status==='done').length;db.tasks=db.tasks.filter(t=>t.status!=='done');save();closeSheets();render();toast(n+' concluída(s) apagada(s)',()=>{db=JSON.parse(snap);save();render()})};
 $('#sReset').onclick=()=>{const snap=JSON.stringify(db);db={projects:[],tasks:[],sample:false};projFilter='all';save();closeSheets();render();toast('Tudo apagado',()=>{db=JSON.parse(snap);save();render()})};
 
