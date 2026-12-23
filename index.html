@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>yastarefas</title>
-<meta name="claude:search" content="Um app pessoal de tarefas para celular, parecido com um Notion simplificado. Organize tarefas por projeto, com prioridade, prazo, checklist e notas, em lista, visão de hoje ou quadro kanban. Lembretes viram notificações no celular quando instalado como app.">
-<meta name="theme-color" content="#1240e0">
+<meta name="claude:search" content="Um app pessoal de tarefas para celular, parecido com um Notion simplificado. Organize tarefas por projeto, com prioridade, prazo, checklist e notas, separando trabalho e vida pessoal, em lista, visão de hoje ou quadro kanban. Tem frase do dia escrita por você e temas de cor, com roxo como padrão. Lembretes viram notificações no celular quando instalado como app.">
+<meta name="theme-color" content="#6d28d9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="yastarefas">
 <link rel="manifest" href="manifest.json">
@@ -13,6 +13,25 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script>
+window.THEMES={
+ roxo:['Roxo','#6d28d9','#b794ff','#f3eefe','#1a1430','#e4dafb','#2d2448','#0f0b1a','#171127'],
+ azul:['Azul','#1240e0','#7d9bff','#eef2ff','#141a2e','#d9e0f5','#232b45','#0a0d18','#10152a'],
+ rosa:['Rosa','#c2185b','#ff8ab8','#fdeef4','#2a1420','#f6d5e3','#40222f','#160a10','#1f0f17'],
+ verde:['Verde','#0f7a4a','#4fd69c','#e9f7f0','#11241b','#cfeadc','#1e3a2c','#08130e','#0e1c15'],
+ laranja:['Laranja','#c2410c','#ff9f6b','#fff1e8','#2a1a10','#fadcc8','#40281a','#150c06','#1f130b'],
+ grafite:['Grafite','#27272a','#d4d4d8','#f1f1f3','#1c1c20','#e0e0e4','#2e2e34','#0c0c0e','#151518']};
+window.applyTheme=function(st){
+  st=st||{};const t=THEMES[st.accent]||THEMES.roxo,el=document.documentElement,r=el.style;
+  r.setProperty('--blue',t[1]);r.setProperty('--blue2','light-dark('+t[1]+','+t[2]+')');
+  r.setProperty('--zone','light-dark('+t[3]+','+t[4]+')');r.setProperty('--line','light-dark('+t[5]+','+t[6]+')');
+  r.setProperty('--bg','light-dark(#ffffff,'+t[7]+')');r.setProperty('--card','light-dark(#ffffff,'+t[8]+')');
+  if(st.mode==='light'||st.mode==='dark'){el.dataset.theme=st.mode;window._modeSet=1}
+  else if(window._modeSet){delete el.dataset.theme;window._modeSet=0}
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t[1];
+};
+try{applyTheme((JSON.parse(localStorage.getItem('tarefas.v1'))||{}).settings)}catch(e){applyTheme()}
+</script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#eef1fb);--mute:light-dark(#5b6275,#9aa3bd);
@@ -119,6 +138,20 @@ textarea.f{min-height:90px;resize:vertical}
 .banner{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px}
 .banner .btn{height:40px;font-size:14px;background:var(--blue);color:#fff;flex:none}
 .hint{font-size:13px;color:var(--mute);margin:14px 0 0}
+.quote{display:block;width:100%;max-width:1240px;margin:14px auto 0;text-align:left;color:#fff;background:rgba(255,255,255,.13);border-radius:14px;padding:10px 14px;font:500 18px/1.35 "Space Grotesk",sans-serif;overflow-wrap:anywhere}
+.quote small{display:block;font:500 12px/1.4 Inter,sans-serif;opacity:.8;margin-bottom:2px}
+.quote.empty{font:500 15px/1.4 Inter,sans-serif;opacity:.85;border:1.5px dashed rgba(255,255,255,.45);background:none}
+.area{margin-bottom:12px}
+.tag{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--zone);color:var(--blue2)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mute);width:58px;padding:4px 0}
+.swatches i{width:44px;height:44px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 2px transparent;display:block}
+.swatches button[aria-pressed=true] i{box-shadow:0 0 0 2px var(--ink)}
+.swatches button[aria-pressed=true]{color:var(--ink);font-weight:600}
+.set h3{font-size:17px;margin-top:6px}
+.past{display:grid;gap:8px;margin-top:6px}
+.past div{background:var(--zone);border-radius:12px;padding:10px 12px;font-size:15px;overflow-wrap:anywhere}
+.past small{display:block;color:var(--mute);font-size:12px}
 @media(min-width:900px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}.board{margin:0;padding-inline:0}.col{flex:1 1 0}}
 @media(prefers-reduced-motion:reduce){.sheet{transition:none}}
 </style>
@@ -129,6 +162,7 @@ textarea.f{min-height:90px;resize:vertical}
     <div><h1 id="hTitle">Hoje</h1><p id="hDate"></p></div>
     <button class="icon-btn" id="openSet" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
+  <button class="quote" id="quoteBtn"></button>
   <div class="stats">
     <div class="stat"><b id="sLate">0</b><span>atrasadas</span></div>
     <div class="stat"><b id="sToday">0</b><span>para hoje</span></div>
@@ -139,6 +173,7 @@ textarea.f{min-height:90px;resize:vertical}
 <main>
   <div id="notifBanner" class="banner" hidden><span>Ative as notificações para receber os lembretes.</span><button class="btn" id="bannerOn">Ativar</button></div>
   <div class="search"><input id="q" type="search" placeholder="Buscar tarefas…" aria-label="Buscar tarefas" autocomplete="off"></div>
+  <div class="seg area" id="areaSeg"><button data-a="all">Tudo</button><button data-a="trabalho">Trabalho</button><button data-a="pessoal">Pessoal</button></div>
   <div class="chips" id="projChips"></div>
   <div id="view"></div>
 </main>
@@ -158,6 +193,8 @@ textarea.f{min-height:90px;resize:vertical}
   <h2 id="tsH">Nova tarefa</h2>
   <form id="tForm">
     <input class="f ttl-in" id="tTitle" placeholder="O que precisa ser feito?" required aria-label="Título">
+    <label>Tipo</label>
+    <div class="seg" id="tArea"><button type="button" data-a="trabalho">Trabalho</button><button type="button" data-a="pessoal">Pessoal</button></div>
     <label for="tProj">Projeto</label>
     <select class="f" id="tProj"></select>
     <label>Status</label>
@@ -180,7 +217,7 @@ textarea.f{min-height:90px;resize:vertical}
     <div class="subs" id="tSubs"></div>
     <button type="button" class="link" id="addSub">+ Adicionar item</button>
     <label for="tNotes">Notas</label>
-    <textarea class="f" id="tNotes" placeholder="Links, ideias, detalhes da task…"></textarea>
+    <textarea class="f" id="tNotes" placeholder="Links, ideias, detalhes…"></textarea>
     <div class="btns">
       <button type="button" class="btn del" id="tDel">Excluir</button>
       <button type="button" class="btn" id="tIcs">Agenda</button>
@@ -194,7 +231,9 @@ textarea.f{min-height:90px;resize:vertical}
   <h2 id="psH">Novo projeto</h2>
   <form id="pForm">
     <label for="pName">Nome</label>
-    <input class="f" id="pName" required placeholder="Ex.: API de pagamentos">
+    <input class="f" id="pName" required placeholder="Ex.: API de pagamentos, Casa, Academia">
+    <label>Tipo</label>
+    <div class="seg" id="pArea"><button type="button" data-a="trabalho">Trabalho</button><button type="button" data-a="pessoal">Pessoal</button></div>
     <label>Cor</label>
     <div class="colors" id="pColors"></div>
     <div class="btns">
@@ -208,17 +247,35 @@ textarea.f{min-height:90px;resize:vertical}
   <div class="grab"></div>
   <h2 id="ssH">Configurações</h2>
   <div class="set">
+    <h3>Tema</h3>
+    <div class="swatches" id="sAccent"></div>
+    <div class="seg" id="sMode"><button type="button" data-m="auto">Automático</button><button type="button" data-m="light">Claro</button><button type="button" data-m="dark">Escuro</button></div>
+    <h3>Notificações</h3>
     <button class="btn" id="sNotif">Ativar notificações</button>
     <p class="note" id="sNotifNote"></p>
     <button class="btn" id="sTest">Enviar notificação de teste</button>
+    <h3>Dados</h3>
     <button class="btn" id="sExport">Baixar backup (.json)</button>
     <button class="btn" id="sCopy">Copiar backup</button>
     <label class="btn" style="display:flex;align-items:center;margin:0;color:inherit;font-size:16px">Restaurar backup<input type="file" id="sImport" accept="application/json,.json" hidden></label>
     <button class="btn" id="sClearSample">Remover tarefas de exemplo</button>
     <button class="btn" id="sClearDone">Apagar tarefas concluídas</button>
-    <button class="btn del" id="sReset">Apagar tudo</button>
+    <button class="btn del" id="sReset">Apagar todas as tarefas e projetos</button>
   </div>
   <p class="hint">Seus dados ficam só neste aparelho. Faça backup de vez em quando.</p>
+</section>
+
+<section class="sheet" id="quoteSheet" role="dialog" aria-modal="true" aria-labelledby="qsH">
+  <div class="grab"></div>
+  <h2 id="qsH">Frase do dia</h2>
+  <form id="qForm">
+    <textarea class="f" id="qText" maxlength="280" placeholder="Uma frase para te lembrar do que importa hoje…" aria-label="Frase do dia"></textarea>
+    <div class="btns">
+      <button type="button" class="btn del" id="qDel">Apagar</button>
+      <button type="submit" class="btn pri">Salvar</button>
+    </div>
+  </form>
+  <div id="qPast"></div>
 </section>
 
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo">Desfazer</button></div>
@@ -237,12 +294,32 @@ const today=()=>ymd(new Date());
 const addDays=(n)=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 
 let db=load();
+const AREAS={trabalho:'Trabalho',pessoal:'Pessoal'};
+function migrate(){
+  db.settings=db.settings||{accent:'roxo',mode:'auto'};
+  db.quotes=db.quotes||{};
+  if(!db.areasV){
+    db.projects.forEach(p=>{p.area=p.area||'trabalho'});
+    if(!db.projects.some(p=>p.area==='pessoal'))db.projects.push(
+      {id:uid(),name:'Pessoal',color:'#d6336c',area:'pessoal'},
+      {id:uid(),name:'Casa',color:'#0d7680',area:'pessoal'},
+      {id:uid(),name:'Saúde',color:'#0f7a4a',area:'pessoal'});
+    db.areasV=1;
+  }
+  save();applyTheme(db.settings);
+}
+migrate();
 let view=location.hash.slice(1)||'hoje';
 let projFilter='all';
+let areaFilter=(()=>{try{return localStorage.getItem('yastarefas.area')||'all'}catch(e){return 'all'}})();
+const pArea=p=>(p&&p.area)||'trabalho';
+const areaOf=t=>t.area||pArea(proj(t.projectId));
+const inArea=t=>areaFilter==='all'||areaOf(t)===areaFilter;
+const visProjects=()=>db.projects.filter(p=>areaFilter==='all'||pArea(p)===areaFilter);
 let editing=null, editingProj=null, undo=null;
 
 function seed(){
-  const p=[{id:'p1',name:'App de delivery',color:COLORS[0]},{id:'p2',name:'Portfólio',color:COLORS[2]},{id:'p3',name:'Freela loja',color:COLORS[1]}];
+  const p=[{id:'p1',name:'App de delivery',color:COLORS[0],area:'trabalho'},{id:'p2',name:'Portfólio',color:COLORS[2],area:'trabalho'},{id:'p3',name:'Freela loja',color:COLORS[1],area:'trabalho'}];
   const t=(title,projectId,status,prio,due,time,subs,notes)=>({id:uid(),title,projectId,status,prio,due,time:time||'',remind:time?15:-1,notified:due<today(),subs:(subs||[]).map(([x,d])=>({id:uid(),t:x,d})),notes:notes||'',created:Date.now(),sample:true,doneAt:status==='done'?Date.now():null});
   return {projects:p,tasks:[
     t('Corrigir bug do carrinho vazio','p1','doing',2,today(),'15:00',[['Reproduzir no Android',true],['Escrever teste',false],['Abrir PR',false]],'Acontece quando o usuário remove o último item.'),
@@ -278,28 +355,30 @@ function card(t,board){
   return `<div class="task ${t.status}">
     <button class="check" data-tog="${t.id}" aria-label="${t.status==='done'?'Reabrir':'Concluir'} ${esc(t.title)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M5 12l5 5L19 7"/></svg></button>
     <div class="tbody"><button class="tbody" data-ed="${t.id}" style="width:100%"><span class="ttl">${esc(t.title)}</span>
-      <span class="meta">${p?`<span><i class="dot" style="background:${esc(p.color)}"></i> ${esc(p.name)}</span>`:''}${dueLabel(t)}${t.prio>0?`<span class="prio p${t.prio}">${PRIO[t.prio]}</span>`:''}${t.subs.length?`<span><span class="bar"><i style="width:${done/t.subs.length*100}%"></i></span> ${done}/${t.subs.length}</span>`:''}${t.remind>=0&&t.due&&t.status!=='done'?'<svg aria-label="com lembrete" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>':''}</span></button>${moves}</div>
+      <span class="meta">${areaFilter==='all'&&areaOf(t)==='pessoal'?'<span class="tag">Pessoal</span>':''}${p?`<span><i class="dot" style="background:${esc(p.color)}"></i> ${esc(p.name)}</span>`:''}${dueLabel(t)}${t.prio>0?`<span class="prio p${t.prio}">${PRIO[t.prio]}</span>`:''}${t.subs.length?`<span><span class="bar"><i style="width:${done/t.subs.length*100}%"></i></span> ${done}/${t.subs.length}</span>`:''}${t.remind>=0&&t.due&&t.status!=='done'?'<svg aria-label="com lembrete" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>':''}</span></button>${moves}</div>
   </div>`;
 }
 const sortT=(a,b)=>(a.status==='done')-(b.status==='done')||(a.due||'9999').localeCompare(b.due||'9999')||(a.time||'99').localeCompare(b.time||'99')||b.prio-a.prio;
 function filtered(){
   const q=$('#q').value.trim().toLowerCase();
-  return db.tasks.filter(t=>(projFilter==='all'||t.projectId===projFilter)&&(!q||(t.title+' '+t.notes+' '+t.subs.map(s=>s.t).join(' ')).toLowerCase().includes(q))).sort(sortT);
+  return db.tasks.filter(t=>inArea(t)&&(projFilter==='all'||t.projectId===projFilter)&&(!q||(t.title+' '+t.notes+' '+t.subs.map(s=>s.t).join(' ')).toLowerCase().includes(q))).sort(sortT);
 }
 function group(title,items,cls){if(!items.length)return '';return `<div class="sec ${cls||''}"><h2>${title}</h2><span>${items.length}</span></div><div class="list">${items.map(t=>card(t)).join('')}</div>`}
 const emptyBox=(a,b)=>`<div class="empty"><b>${a}</b>${b}</div>`;
 
 function render(){
   const all=filtered(),td=today(),wk=addDays(7);
-  const open=db.tasks.filter(t=>t.status!=='done');
+  if(projFilter!=='all'&&!visProjects().some(p=>p.id===projFilter))projFilter='all';
+  const open=db.tasks.filter(t=>t.status!=='done'&&inArea(t));
   $('#sLate').textContent=open.filter(isLate).length;
   $('#sToday').textContent=open.filter(t=>t.due===td).length;
   $('#sDoing').textContent=open.filter(t=>t.status==='doing').length;
   $('#hDate').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
   document.querySelectorAll('nav [data-v]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view?'page':'false'));
   $('#hTitle').textContent={hoje:'Hoje',todas:'Tarefas',quadro:'Quadro',projetos:'Projetos'}[view];
-  $('#projChips').innerHTML=view==='projetos'?'':[`<button class="chip" data-pf="all" aria-pressed="${projFilter==='all'}">Todos</button>`].concat(db.projects.map(p=>`<button class="chip" data-pf="${p.id}" aria-pressed="${projFilter===p.id}"><i class="dot" style="background:${esc(p.color)}"></i>${esc(p.name)}</button>`)).join('');
+  $('#projChips').innerHTML=view==='projetos'?'':[`<button class="chip" data-pf="all" aria-pressed="${projFilter==='all'}">Todos</button>`].concat(visProjects().map(p=>`<button class="chip" data-pf="${p.id}" aria-pressed="${projFilter===p.id}"><i class="dot" style="background:${esc(p.color)}"></i>${esc(p.name)}</button>`)).join('');
   $('.search').hidden=view==='projetos';
+  segSet('#areaSeg','a',areaFilter);renderQuote();
   let h='';
   const sample=sampleTasks().length?'<div class="banner"><span>Estas são tarefas de exemplo.</span><button class="btn" data-clear-sample>Remover exemplos</button></div>':'';
   if(view==='hoje'){
@@ -316,9 +395,10 @@ function render(){
     const cols=[['todo','A fazer'],['doing','Fazendo'],['done','Feito']];
     h=`<div class="board">${cols.map(([s,n])=>{const it=all.filter(t=>t.status===s);return `<div class="col"><h3>${n}<span>${it.length}</span></h3>${it.map(t=>card(t,true)).join('')||'<p class="note" style="padding:4px">Vazio</p>'}</div>`}).join('')}</div>`;
   }else{
-    h=db.projects.map(p=>{const ts=db.tasks.filter(t=>t.projectId===p.id),d=ts.filter(t=>t.status==='done').length,l=ts.filter(isLate).length;
-      return `<button class="proj" style="--c:${esc(p.color)}" data-op="${p.id}"><h3>${esc(p.name)}</h3><div class="pb"><i style="width:${ts.length?d/ts.length*100:0}%"></i></div><small>${d} de ${ts.length} concluídas${l?` · <span style="color:var(--red)">${l} atrasada${l>1?'s':''}</span>`:''}</small></button>`}).join('');
-    h=`<div class="list">${h}</div><div class="btns"><button class="btn pri" id="newProj">+ Novo projeto</button></div><p class="hint">Toque num projeto para ver as tarefas dele. Segure para editar.</p>`;
+    const pc=p=>{const ts=db.tasks.filter(t=>t.projectId===p.id),d=ts.filter(t=>t.status==='done').length,l=ts.filter(isLate).length;
+      return `<button class="proj" style="--c:${esc(p.color)}" data-op="${p.id}"><h3>${esc(p.name)}</h3><div class="pb"><i style="width:${ts.length?d/ts.length*100:0}%"></i></div><small>${d} de ${ts.length} concluídas${l?` · <span style="color:var(--red)">${l} atrasada${l>1?'s':''}</span>`:''}</small></button>`};
+    h=(areaFilter==='all'?['trabalho','pessoal']:[areaFilter]).map(a=>{const ps=db.projects.filter(p=>pArea(p)===a);return `<div class="sec"><h2>${AREAS[a]}</h2><span>${ps.length}</span></div><div class="list">${ps.map(pc).join('')||'<p class="note">Nenhum projeto ainda.</p>'}</div>`}).join('');
+    h=`${h}<div class="btns"><button class="btn pri" id="newProj">+ Novo projeto</button></div><p class="hint">Toque num projeto para ver as tarefas dele. Segure para editar.</p>`;
   }
   $('#view').innerHTML=sample+h;
   notifBanner();
@@ -337,17 +417,23 @@ function subsRender(){
 }
 function openTask(t){
   editing=t?t.id:null;
-  tState=t?{...t,subs:t.subs.map(s=>({...s}))}:{status:'todo',prio:1,subs:[],projectId:projFilter!=='all'?projFilter:(db.projects[0]?.id||''),due:view==='hoje'?today():'',time:'',remind:-1,notes:''};
+  tState=t?{...t,area:areaOf(t),subs:t.subs.map(s=>({...s}))}:{status:'todo',prio:1,subs:[],projectId:projFilter!=='all'?projFilter:'',area:projFilter!=='all'?pArea(proj(projFilter)):(areaFilter!=='all'?areaFilter:'trabalho'),due:view==='hoje'?today():'',time:'',remind:-1,notes:''};
   $('#tsH').textContent=t?'Editar tarefa':'Nova tarefa';
   $('#tTitle').value=t?t.title:'';
-  $('#tProj').innerHTML='<option value="">Sem projeto</option>'+db.projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
-  $('#tProj').value=tState.projectId||'';
+  segSet('#tArea','a',tState.area);fillProj();
   segSet('#tStatus','s',tState.status);segSet('#tPrio','p',tState.prio);
   $('#tDue').value=tState.due||'';$('#tTime').value=tState.time||'';$('#tRemind').value=String(tState.remind??-1);$('#tNotes').value=tState.notes||'';
   $('#tDel').hidden=!t;$('#tIcs').hidden=!t;
   subsRender();openSheet('#taskSheet');
   if(!t)setTimeout(()=>$('#tTitle').focus(),250);
 }
+function fillProj(){
+  const ps=db.projects.filter(p=>pArea(p)===tState.area);
+  $('#tProj').innerHTML='<option value="">Sem projeto</option>'+ps.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  $('#tProj').value=ps.some(p=>p.id===tState.projectId)?tState.projectId:'';
+}
+$('#tArea').onclick=e=>{const b=e.target.closest('button');if(b){tState.area=b.dataset.a;tState.projectId=$('#tProj').value;segSet('#tArea','a',b.dataset.a);fillProj()}};
+$('#tProj').onchange=()=>{tState.projectId=$('#tProj').value};
 $('#tStatus').onclick=e=>{const b=e.target.closest('button');if(b){tState.status=b.dataset.s;segSet('#tStatus','s',b.dataset.s)}};
 $('#tPrio').onclick=e=>{const b=e.target.closest('button');if(b){tState.prio=+b.dataset.p;segSet('#tPrio','p',b.dataset.p)}};
 $('#addSub').onclick=()=>{tState.subs.push({id:uid(),t:'',d:false});subsRender();const ins=$('#tSubs').querySelectorAll('input[type=text]');ins[ins.length-1].focus()};
@@ -360,7 +446,7 @@ $('#tForm').onsubmit=e=>{
   const title=$('#tTitle').value.trim();if(!title)return;
   const prev=editing?db.tasks.find(t=>t.id===editing):null;
   const due=$('#tDue').value,time=$('#tTime').value,remind=+$('#tRemind').value;
-  const t={...(prev||{id:uid(),created:Date.now()}),title,projectId:$('#tProj').value,status:tState.status,prio:tState.prio,due,time,remind,notes:$('#tNotes').value,subs:tState.subs.filter(s=>s.t.trim())};
+  const t={...(prev||{id:uid(),created:Date.now()}),title,projectId:$('#tProj').value,area:tState.area,status:tState.status,prio:tState.prio,due,time,remind,notes:$('#tNotes').value,subs:tState.subs.filter(s=>s.t.trim())};
   if(!prev||prev.due!==due||prev.time!==time||prev.remind!==remind)t.notified=false;
   t.doneAt=t.status==='done'?(prev?.doneAt||Date.now()):null;
   if(prev)Object.assign(prev,t);else db.tasks.push(t);
@@ -372,16 +458,17 @@ $('#tDel').onclick=()=>{const i=db.tasks.findIndex(t=>t.id===editing);if(i<0)ret
 $('#tIcs').onclick=()=>{const t=db.tasks.find(x=>x.id===editing);if(t)ics(t)};
 
 /* projects */
-let pColor=COLORS[0];
+let pColor=COLORS[0],pAreaV='trabalho';
+$('#pArea').onclick=e=>{const b=e.target.closest('button');if(b){pAreaV=b.dataset.a;segSet('#pArea','a',pAreaV)}};
 function openProj(p){
-  editingProj=p?p.id:null;pColor=p?p.color:COLORS[db.projects.length%COLORS.length];
+  editingProj=p?p.id:null;pAreaV=p?pArea(p):(areaFilter!=='all'?areaFilter:'trabalho');segSet('#pArea','a',pAreaV);pColor=p?p.color:COLORS[db.projects.length%COLORS.length];
   $('#psH').textContent=p?'Editar projeto':'Novo projeto';$('#pName').value=p?p.name:'';$('#pDel').hidden=!p;
   $('#pColors').innerHTML=COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Cor ${c}" aria-pressed="${c===pColor}"></button>`).join('');
   openSheet('#projSheet');
 }
 $('#pColors').onclick=e=>{const b=e.target.closest('button');if(b){pColor=b.dataset.c;$('#pColors').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}};
 $('#pForm').onsubmit=e=>{e.preventDefault();const name=$('#pName').value.trim();if(!name)return;
-  if(editingProj)Object.assign(proj(editingProj),{name,color:pColor});else db.projects.push({id:uid(),name,color:pColor});
+  if(editingProj){Object.assign(proj(editingProj),{name,color:pColor,area:pAreaV});db.tasks.forEach(t=>{if(t.projectId===editingProj)t.area=pAreaV})}else db.projects.push({id:uid(),name,color:pColor,area:pAreaV});
   db.sample=false;save();closeSheets();render();toast('Projeto salvo')};
 $('#pDel').onclick=()=>{const p=proj(editingProj);if(!p)return;const snap=JSON.stringify(db);
   db.projects=db.projects.filter(x=>x.id!==p.id);db.tasks.forEach(t=>{if(t.projectId===p.id)t.projectId=''});if(projFilter===p.id)projFilter='all';
@@ -406,6 +493,7 @@ $('#view').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-op
 $('#view').addEventListener('contextmenu',e=>{if(e.target.closest('[data-op]'))e.preventDefault()});
 $('#projChips').onclick=e=>{const b=e.target.closest('[data-pf]');if(b){projFilter=b.dataset.pf;render()}};
 $('#q').oninput=render;
+$('#areaSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;areaFilter=b.dataset.a;try{localStorage.setItem('yastarefas.area',areaFilter)}catch(err){}render()};
 function go(v){view=v;try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}render();scrollTo(0,0)}
 document.querySelectorAll('nav [data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(['hoje','todas','quadro','projetos'].includes(v)&&v!==view){view=v;render()}});
@@ -472,10 +560,33 @@ function download(text,name,type){
 }
 
 /* settings */
-$('#openSet').onclick=()=>{setNote();$('#sClearSample').hidden=!sampleTasks().length;openSheet('#setSheet')};
+$('#openSet').onclick=()=>{setNote();renderThemeCtl();$('#sClearSample').hidden=!sampleTasks().length;openSheet('#setSheet')};
 $('#sExport').onclick=()=>download(JSON.stringify(db,null,1),'tarefas-backup-'+today()+'.json','application/json');
 $('#sCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(db));toast('Backup copiado')}catch(e){toast('Não foi possível copiar')}};
-$('#sImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.tasks)||!Array.isArray(d.projects))throw 0;const snap=db;db=d;save();closeSheets();render();toast('Backup restaurado',()=>{db=snap;save();render()})}catch(err){toast('Arquivo inválido')}e.target.value=''};
+$('#sImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.tasks)||!Array.isArray(d.projects))throw 0;const snap=db;db=d;migrate();closeSheets();render();toast('Backup restaurado',()=>{db=snap;save();applyTheme(db.settings);render()})}catch(err){toast('Arquivo inválido')}e.target.value=''};
+function renderThemeCtl(){
+  $('#sAccent').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button type="button" data-k="${k}" aria-pressed="${db.settings.accent===k||(!THEMES[db.settings.accent]&&k==='roxo')}"><i style="background:${t[1]}"></i>${t[0]}</button>`).join('');
+  segSet('#sMode','m',db.settings.mode||'auto');
+}
+$('#sAccent').onclick=e=>{const b=e.target.closest('button');if(!b)return;db.settings.accent=b.dataset.k;save();applyTheme(db.settings);renderThemeCtl()};
+$('#sMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;db.settings.mode=b.dataset.m;save();applyTheme(db.settings);renderThemeCtl()};
+
+/* frase do dia */
+const fmtDay=d=>parseD(d).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'});
+function renderQuote(){
+  const q=db.quotes[today()],b=$('#quoteBtn');
+  b.classList.toggle('empty',!q);
+  b.innerHTML=q?`<small>Frase do dia</small>“${esc(q)}”`:'Toque para escrever sua frase do dia';
+}
+$('#quoteBtn').onclick=()=>{
+  $('#qText').value=db.quotes[today()]||'';$('#qDel').hidden=!db.quotes[today()];
+  const past=Object.keys(db.quotes).filter(d=>d!==today()&&db.quotes[d]).sort().reverse().slice(0,14);
+  $('#qPast').innerHTML=past.length?`<label>Frases anteriores</label><div class="past">${past.map(d=>`<div><small>${esc(fmtDay(d))}</small>${esc(db.quotes[d])}</div>`).join('')}</div>`:'';
+  openSheet('#quoteSheet');setTimeout(()=>$('#qText').focus(),250);
+};
+$('#qForm').onsubmit=e=>{e.preventDefault();const v=$('#qText').value.trim();if(v)db.quotes[today()]=v;else delete db.quotes[today()];save();closeSheets();renderQuote();toast(v?'Frase salva':'Frase removida')};
+$('#qDel').onclick=()=>{const old=db.quotes[today()];delete db.quotes[today()];save();closeSheets();renderQuote();toast('Frase apagada',()=>{db.quotes[today()]=old;save();renderQuote()})};
+
 function sampleTasks(){return db.tasks.filter(t=>t.sample||(SAMPLE_TITLES.includes(t.title)&&['p1','p2','p3'].includes(t.projectId)))}
 function clearSample(){
   const snap=JSON.stringify(db),st=sampleTasks();if(!st.length){toast('Não há tarefas de exemplo');return}
@@ -488,7 +599,7 @@ function clearSample(){
 $('#sClearSample').onclick=clearSample;
 $('#view').addEventListener('click',e=>{if(e.target.closest('[data-clear-sample]'))clearSample()});
 $('#sClearDone').onclick=()=>{const snap=JSON.stringify(db);const n=db.tasks.filter(t=>t.status==='done').length;db.tasks=db.tasks.filter(t=>t.status!=='done');save();closeSheets();render();toast(n+' concluída(s) apagada(s)',()=>{db=JSON.parse(snap);save();render()})};
-$('#sReset').onclick=()=>{const snap=JSON.stringify(db);db={projects:[],tasks:[],sample:false};projFilter='all';save();closeSheets();render();toast('Tudo apagado',()=>{db=JSON.parse(snap);save();render()})};
+$('#sReset').onclick=()=>{const snap=JSON.stringify(db);db={projects:[],tasks:[],sample:false,areasV:1,settings:db.settings,quotes:db.quotes};projFilter='all';save();closeSheets();render();toast('Tudo apagado',()=>{db=JSON.parse(snap);save();render()})};
 
 if(!['hoje','todas','quadro','projetos'].includes(view))view='hoje';
 render();checkReminders();
