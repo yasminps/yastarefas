@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>yastarefas</title>
-<meta name="claude:search" content="Um app pessoal de tarefas para celular, parecido com um Notion simplificado. Organize tarefas por projeto, com prioridade, prazo, checklist e notas, separando trabalho e vida pessoal, em lista, visão de hoje ou quadro kanban. Tem frase do dia escrita por você e temas de cor, com roxo como padrão. Lembretes viram notificações no celular quando instalado como app.">
+<meta name="claude:search" content="Um app pessoal de tarefas para celular, parecido com um Notion simplificado. Organize tarefas por projeto, com prioridade, prazo, checklist e notas, separando trabalho e vida pessoal, em lista, visão de hoje ou quadro kanban. Tem foto de perfil, frase do dia escrita por você e temas de cor, com roxo como padrão. Lembretes viram notificações no celular quando instalado como app.">
 <meta name="theme-color" content="#6d28d9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="yastarefas">
@@ -138,6 +138,14 @@ textarea.f{min-height:90px;resize:vertical}
 .banner{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px}
 .banner .btn{height:40px;font-size:14px;background:var(--blue);color:#fff;flex:none}
 .hint{font-size:13px;color:var(--mute);margin:14px 0 0}
+.me{display:flex;align-items:center;gap:14px}
+.avatar{width:68px;height:68px;border-radius:50%;flex:none;padding:0;overflow:hidden;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar svg{width:34px;height:34px}
+header .hello{margin:0 0 2px;font-size:15px;font-weight:500}
+.avatar.big{width:132px;height:132px;margin:4px auto 8px;background:var(--zone);border-color:var(--blue);color:var(--blue2);box-shadow:none}
+.avatar.big svg{width:60px;height:60px}
+@media(max-width:380px){.avatar{width:56px;height:56px}header h1{font-size:30px}}
 .quote{display:block;width:100%;max-width:1240px;margin:14px auto 0;text-align:left;color:#fff;background:rgba(255,255,255,.13);border-radius:14px;padding:10px 14px;font:500 18px/1.35 "Space Grotesk",sans-serif;overflow-wrap:anywhere}
 .quote small{display:block;font:500 12px/1.4 Inter,sans-serif;opacity:.8;margin-bottom:2px}
 .quote.empty{font:500 15px/1.4 Inter,sans-serif;opacity:.85;border:1.5px dashed rgba(255,255,255,.45);background:none}
@@ -159,7 +167,10 @@ textarea.f{min-height:90px;resize:vertical}
 <body>
 <header>
   <div class="top">
-    <div><h1 id="hTitle">Hoje</h1><p id="hDate"></p></div>
+    <div class="me">
+      <button class="avatar" id="avatarBtn" aria-label="Foto de perfil"></button>
+      <div><p class="hello" id="hello" hidden></p><h1 id="hTitle">Hoje</h1><p id="hDate"></p></div>
+    </div>
     <button class="icon-btn" id="openSet" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <button class="quote" id="quoteBtn"></button>
@@ -263,6 +274,21 @@ textarea.f{min-height:90px;resize:vertical}
     <button class="btn del" id="sReset">Apagar todas as tarefas e projetos</button>
   </div>
   <p class="hint">Seus dados ficam só neste aparelho. Faça backup de vez em quando.</p>
+</section>
+
+<section class="sheet" id="profSheet" role="dialog" aria-modal="true" aria-labelledby="prH">
+  <div class="grab"></div>
+  <h2 id="prH">Perfil</h2>
+  <div class="avatar big" id="prPreview"></div>
+  <div class="btns" style="margin-top:8px">
+    <label class="btn pri" style="display:flex;align-items:center;justify-content:center;margin:0;color:#fff;font-size:16px">Escolher foto<input type="file" id="prFile" accept="image/*" hidden></label>
+    <button type="button" class="btn del" id="prDel">Remover foto</button>
+  </div>
+  <form id="prForm">
+    <label for="prName">Seu nome (opcional)</label>
+    <input class="f" id="prName" maxlength="40" placeholder="Aparece como “Olá, …” no topo" autocomplete="given-name">
+    <div class="btns"><button type="submit" class="btn pri">Salvar</button></div>
+  </form>
 </section>
 
 <section class="sheet" id="quoteSheet" role="dialog" aria-modal="true" aria-labelledby="qsH">
@@ -378,7 +404,7 @@ function render(){
   $('#hTitle').textContent={hoje:'Hoje',todas:'Tarefas',quadro:'Quadro',projetos:'Projetos'}[view];
   $('#projChips').innerHTML=view==='projetos'?'':[`<button class="chip" data-pf="all" aria-pressed="${projFilter==='all'}">Todos</button>`].concat(visProjects().map(p=>`<button class="chip" data-pf="${p.id}" aria-pressed="${projFilter===p.id}"><i class="dot" style="background:${esc(p.color)}"></i>${esc(p.name)}</button>`)).join('');
   $('.search').hidden=view==='projetos';
-  segSet('#areaSeg','a',areaFilter);renderQuote();
+  segSet('#areaSeg','a',areaFilter);renderQuote();renderProfile();
   let h='';
   const sample=sampleTasks().length?'<div class="banner"><span>Estas são tarefas de exemplo.</span><button class="btn" data-clear-sample>Remover exemplos</button></div>':'';
   if(view==='hoje'){
@@ -571,6 +597,27 @@ function renderThemeCtl(){
 $('#sAccent').onclick=e=>{const b=e.target.closest('button');if(!b)return;db.settings.accent=b.dataset.k;save();applyTheme(db.settings);renderThemeCtl()};
 $('#sMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;db.settings.mode=b.dataset.m;save();applyTheme(db.settings);renderThemeCtl()};
 
+/* perfil */
+const PERSON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>';
+const avatarHTML=()=>db.profile&&db.profile.photo?`<img src="${esc(db.profile.photo)}" alt="">`:PERSON;
+function renderProfile(){
+  db.profile=db.profile||{};
+  $('#avatarBtn').innerHTML=avatarHTML();
+  const n=(db.profile.name||'').trim();
+  $('#hello').hidden=!n;$('#hello').textContent=n?'Olá, '+n:'';
+}
+$('#avatarBtn').onclick=()=>{$('#prPreview').innerHTML=avatarHTML();$('#prName').value=db.profile.name||'';$('#prDel').hidden=!db.profile.photo;openSheet('#profSheet')};
+function shrink(file){return new Promise((ok,bad)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const S=320,c=document.createElement('canvas');c.width=c.height=S;const m=Math.min(img.naturalWidth,img.naturalHeight);
+    c.getContext('2d').drawImage(img,(img.naturalWidth-m)/2,(img.naturalHeight-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.85))};
+  img.onerror=()=>{URL.revokeObjectURL(url);bad()};img.src=url;})}
+$('#prFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const old=db.profile.photo;db.profile.photo=await shrink(f);save();renderProfile();$('#prPreview').innerHTML=avatarHTML();$('#prDel').hidden=false;toast('Foto atualizada',()=>{db.profile.photo=old;save();renderProfile();$('#prPreview').innerHTML=avatarHTML()})}
+  catch(err){toast('Não consegui abrir essa imagem. Tente outra (JPG ou PNG).')}};
+$('#prDel').onclick=()=>{const old=db.profile.photo;delete db.profile.photo;save();renderProfile();$('#prPreview').innerHTML=avatarHTML();$('#prDel').hidden=true;toast('Foto removida',()=>{db.profile.photo=old;save();renderProfile()})};
+$('#prForm').onsubmit=e=>{e.preventDefault();db.profile.name=$('#prName').value.trim();save();renderProfile();closeSheets();toast('Perfil salvo')};
+
 /* frase do dia */
 const fmtDay=d=>parseD(d).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'});
 function renderQuote(){
@@ -599,7 +646,7 @@ function clearSample(){
 $('#sClearSample').onclick=clearSample;
 $('#view').addEventListener('click',e=>{if(e.target.closest('[data-clear-sample]'))clearSample()});
 $('#sClearDone').onclick=()=>{const snap=JSON.stringify(db);const n=db.tasks.filter(t=>t.status==='done').length;db.tasks=db.tasks.filter(t=>t.status!=='done');save();closeSheets();render();toast(n+' concluída(s) apagada(s)',()=>{db=JSON.parse(snap);save();render()})};
-$('#sReset').onclick=()=>{const snap=JSON.stringify(db);db={projects:[],tasks:[],sample:false,areasV:1,settings:db.settings,quotes:db.quotes};projFilter='all';save();closeSheets();render();toast('Tudo apagado',()=>{db=JSON.parse(snap);save();render()})};
+$('#sReset').onclick=()=>{const snap=JSON.stringify(db);db={projects:[],tasks:[],sample:false,areasV:1,settings:db.settings,quotes:db.quotes,profile:db.profile};projFilter='all';save();closeSheets();render();toast('Tudo apagado',()=>{db=JSON.parse(snap);save();render()})};
 
 if(!['hoje','todas','quadro','projetos'].includes(view))view='hoje';
 render();checkReminders();
