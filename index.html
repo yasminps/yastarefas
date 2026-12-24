@@ -39,6 +39,7 @@ try{applyTheme((JSON.parse(localStorage.getItem('tarefas.v1'))||{}).settings)}ca
 --red:light-dark(#c8102e,#ff6b7f);--amber:light-dark(#a35a00,#ffb44d);--ok:light-dark(#0f7a4a,#4fd69c);--card:light-dark(#fff,#10152a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -157,6 +158,8 @@ header .hello{margin:0 0 2px;font-size:15px;font-weight:500}
 .swatches button[aria-pressed=true] i{box-shadow:0 0 0 2px var(--ink)}
 .swatches button[aria-pressed=true]{color:var(--ink);font-weight:600}
 .set h3{font-size:17px;margin-top:6px}
+.steps{margin:8px 0 0;padding-left:22px;display:grid;gap:8px}.steps li{padding-left:2px}
+#hpBody p{margin:0 0 8px}#hpBody a{color:var(--blue2);font-weight:600;overflow-wrap:anywhere}
 .past{display:grid;gap:8px;margin-top:6px}
 .past div{background:var(--zone);border-radius:12px;padding:10px 12px;font-size:15px;overflow-wrap:anywhere}
 .past small{display:block;color:var(--mute);font-size:12px}
@@ -182,7 +185,7 @@ header .hello{margin:0 0 2px;font-size:15px;font-weight:500}
 </header>
 
 <main>
-  <div id="notifBanner" class="banner" hidden><span>Ative as notificações para receber os lembretes.</span><button class="btn" id="bannerOn">Ativar</button></div>
+  <div id="notifBanner" class="banner" hidden><span id="bannerTxt">Ative as notificações para receber os lembretes.</span><span style="display:flex;gap:6px;flex:none"><button class="btn" id="bannerOn">Ativar</button><button class="link" id="bannerNo" style="padding:0 6px">Agora não</button></span></div>
   <div class="search"><input id="q" type="search" placeholder="Buscar tarefas…" aria-label="Buscar tarefas" autocomplete="off"></div>
   <div class="seg area" id="areaSeg"><button data-a="all">Tudo</button><button data-a="trabalho">Trabalho</button><button data-a="pessoal">Pessoal</button></div>
   <div class="chips" id="projChips"></div>
@@ -289,6 +292,13 @@ header .hello{margin:0 0 2px;font-size:15px;font-weight:500}
     <input class="f" id="prName" maxlength="40" placeholder="Aparece como “Olá, …” no topo" autocomplete="given-name">
     <div class="btns"><button type="submit" class="btn pri">Salvar</button></div>
   </form>
+</section>
+
+<section class="sheet" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="hpH">
+  <div class="grab"></div>
+  <h2 id="hpH">Notificações</h2>
+  <div id="hpBody"></div>
+  <div class="btns"><button type="button" class="btn" id="hpClose">Fechar</button><button type="button" class="btn pri" id="hpRetry">Tentar de novo</button></div>
 </section>
 
 <section class="sheet" id="quoteSheet" role="dialog" aria-modal="true" aria-labelledby="qsH">
@@ -534,11 +544,36 @@ $('#toastUndo').onclick=()=>{if(undo)undo();undo=null;$('#toast').classList.remo
 let swReg=null;
 const perm=()=>('Notification' in window)?Notification.permission:'unsupported';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').then(r=>{swReg=r}).catch(()=>{})}catch(e){}}
-async function askNotif(){
-  if(perm()==='unsupported'){toast('Este navegador não suporta notificações. Instale o app na tela inicial.');return}
-  try{const r=await Notification.requestPermission();toast(r==='granted'?'Notificações ativadas':'Permissão negada — libere nas configurações do navegador')}catch(e){toast('Não foi possível pedir permissão aqui')}
-  render();setNote();
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const APP_URL='https://yasminps.github.io/yastarefas/';
+const STEPS_ANDROID=`<ol class="steps">
+  <li><b>App instalado:</b> segure o ícone do yastarefas na tela inicial › <b>Informações do app</b> (ⓘ) › <b>Notificações</b> › ative.</li>
+  <li><b>No Chrome:</b> toque no ícone ao lado do endereço (cadeado ou ajustes) › <b>Permissões</b> › <b>Notificações</b> › <b>Permitir</b>.</li>
+  <li>Confira se o próprio Chrome pode notificar: <b>Configurações do Android › Apps › Chrome › Notificações</b> ligadas.</li>
+  <li>Volte para o app — o aviso some sozinho quando estiver liberado.</li></ol>`;
+function notifHelp(kind){
+  const b={
+    frame:`<p>Você está usando a <b>prévia dentro do app do Claude</b>. Ali o celular não deixa nenhuma página mandar notificações, então o botão não tem efeito.</p><p>Para receber os lembretes, abra no <b>Chrome</b> o endereço abaixo e instale o app (menu ⋮ › <b>Instalar app</b>):</p><p><a href="${APP_URL}">${APP_URL}</a></p><p class="note">Suas tarefas da prévia não passam sozinhas para o app instalado: use Configurações › Copiar backup aqui e Restaurar backup lá, se quiser levá-las.</p>`,
+    denied:`<p>As notificações deste app estão <b>bloqueadas</b> no celular. Para liberar:</p>${STEPS_ANDROID}`,
+    default:`<p>O pedido de permissão não foi respondido. O Chrome às vezes <b>esconde a pergunta</b> (aparece só um sininho pequeno perto do endereço) ou ela foi fechada.</p><p>Toque em <b>Tentar de novo</b>. Se nada aparecer, libere manualmente:</p>${STEPS_ANDROID}`,
+    unsupported:`<p>Este navegador não oferece notificações aqui.</p><ol class="steps"><li><b>Android:</b> abra <a href="${APP_URL}">${APP_URL}</a> no Chrome e instale (menu ⋮ › Instalar app).</li><li><b>iPhone:</b> abra no Safari › Compartilhar › <b>Adicionar à Tela de Início</b> (iOS 16.4 ou mais novo) e ative pelo app instalado.</li></ol>`
+  }[kind];
+  $('#hpBody').innerHTML=b;$('#hpRetry').hidden=kind==='frame'||kind==='unsupported';
+  closeSheets();openSheet('#helpSheet');
 }
+$('#hpClose').onclick=closeSheets;
+$('#hpRetry').onclick=()=>{closeSheets();askNotif()};
+async function askNotif(){
+  if(inFrame)return notifHelp('frame');
+  if(perm()==='unsupported')return notifHelp('unsupported');
+  if(perm()==='denied')return notifHelp('denied');
+  let r='default';
+  try{r=await Promise.race([Notification.requestPermission(),new Promise(ok=>setTimeout(()=>ok(Notification.permission),15000))])}catch(e){r=Notification.permission}
+  render();setNote();
+  if(r==='granted'){toast('Notificações ativadas');notify('Notificações ativadas','Você vai receber os lembretes das suas tarefas assim.','ativado')}
+  else notifHelp(r==='denied'?'denied':'default');
+}
+try{navigator.permissions&&navigator.permissions.query({name:'notifications'}).then(st=>{st.onchange=()=>{render();setNote()}}).catch(()=>{})}catch(e){}
 async function notify(title,body,tag){
   if(perm()!=='granted')return false;
   const opt={body,tag,icon:'icon-192.png',badge:'icon-192.png',vibrate:[200,100,200],data:{url:location.href.split('#')[0]+'#hoje'}};
@@ -559,12 +594,16 @@ function checkReminders(){
   if(ch){save();}
 }
 function notifBanner(){
-  const has=db.tasks.some(t=>t.remind>=0&&t.due&&t.status!=='done');
-  $('#notifBanner').hidden=!(has&&perm()==='default');
+  const has=db.tasks.some(t=>t.remind>=0&&t.due&&t.status!=='done'),p=perm();
+  const show=has&&p!=='granted'&&!(db.settings&&db.settings.notifSnooze===today());
+  $('#notifBanner').hidden=!show;if(!show)return;
+  $('#bannerTxt').textContent=inFrame?'Na prévia do Claude não chegam notificações.':p==='denied'?'As notificações estão bloqueadas no celular.':'Ative as notificações para receber os lembretes.';
+  $('#bannerOn').textContent=inFrame||p==='denied'?'Como resolver':'Ativar';
 }
+$('#bannerNo').onclick=()=>{db.settings.notifSnooze=today();save();notifBanner()};
 function setNote(){
   const p=perm();
-  $('#sNotifNote').textContent=p==='granted'?'Notificações ativas neste aparelho.':p==='denied'?'Bloqueadas — libere nas configurações do navegador/app.':p==='unsupported'?'No iPhone, as notificações só funcionam depois de adicionar o app à Tela de Início (iOS 16.4+).':'Ainda não ativadas.';
+  $('#sNotifNote').textContent=inFrame?'Na prévia do Claude as notificações não funcionam — use o app instalado.':p==='granted'?'Notificações ativas neste aparelho.':p==='denied'?'Bloqueadas — libere nas configurações do navegador/app.':p==='unsupported'?'No iPhone, as notificações só funcionam depois de adicionar o app à Tela de Início (iOS 16.4+).':'Ainda não ativadas.';
   $('#sNotif').hidden=p==='granted';
 }
 $('#bannerOn').onclick=askNotif;$('#sNotif').onclick=askNotif;
