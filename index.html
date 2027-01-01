@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>yastarefas</title>
 <meta name="claude:search" content="yastarefas é um app pessoal de tarefas para celular, parecido com um Notion simplificado, em tons de lilás e roxo. Organize tarefas de trabalho e pessoais por projeto, com prioridade, prazo, checklist e notas, em lista com abas, quadro kanban e cards de projeto com progresso. Tem foto de perfil, frase do dia, temas de cor, modo escuro e lembretes por notificação.">
-<meta name="theme-color" content="#f6f1ff">
+<meta name="theme-color" content="#9449f3">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="yastarefas">
 <link rel="manifest" href="manifest.json">
@@ -21,7 +22,7 @@ window.applyTheme=function(st){
   if(st.mode==='light'||st.mode==='dark'){el.dataset.theme=st.mode;window._modeSet=1}
   else if(window._modeSet){delete el.dataset.theme;window._modeSet=0}
   const dark=st.mode==='dark'||(st.mode!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
-  const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),a=h(t[1]),b=h(dark?'#0a0612':'#fbf9ff'),w=dark?.14:.06;
+  const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),a=h(t[2]),b=h(t[1]),w=.55;
   const c='#'+b.map((v,i)=>Math.round(v+(a[i]-v)*w).toString(16).padStart(2,'0')).join('');
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=c;
 };
@@ -36,7 +37,7 @@ try{applyTheme((JSON.parse(localStorage.getItem('tarefas.v1'))||{}).settings)}ca
 --line:light-dark(color-mix(in srgb,var(--acc) 13%,#fff),color-mix(in srgb,var(--acc) 30%,#1c1430));
 --soft:light-dark(color-mix(in srgb,var(--acc) 11%,#fff),color-mix(in srgb,var(--acc) 32%,#120b1f));
 --acct:light-dark(var(--acc),color-mix(in srgb,var(--acc2) 65%,#fff));
---grad:linear-gradient(135deg,var(--acc2),var(--acc));
+--grad:linear-gradient(135deg,var(--acc2),var(--acc));--band:color-mix(in srgb,var(--acc2) 55%,var(--acc));
 --red:light-dark(#d92d4a,#ff7a90);--amber:light-dark(#9a5700,#ffc266);--amberbg:light-dark(#fff0d6,#3d2a10);
 --green:light-dark(#0c8a55,#4ee0a0);--greenbg:light-dark(#dbf6e8,#11382a);
 --shadow:0 12px 30px -16px light-dark(rgba(92,40,190,.35),rgba(0,0,0,.7))}
@@ -50,8 +51,11 @@ button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
 :focus-visible{outline:3px solid var(--acc2);outline-offset:2px;border-radius:12px}
 svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 svg.i.f{fill:currentColor;stroke:none}svg.i.th{stroke-width:3.4}
-.deco{position:absolute;top:0;right:0;width:min(78vw,340px);height:auto;pointer-events:none;z-index:0}
-main{position:relative;z-index:1;max-width:620px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 0}
+.hero{position:absolute;top:0;left:0;right:0;pointer-events:none;z-index:0}
+.hero .top{height:env(safe-area-inset-top);background:var(--band)}
+.hero svg{display:block;width:100%;height:170px;margin-top:-1px}
+.sbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--band);z-index:6}
+main{position:relative;z-index:1;max-width:620px;margin:auto;padding:calc(48px + env(safe-area-inset-top)) 18px 0}
 h1{font-size:32px;line-height:1.05;font-weight:800;margin:0;letter-spacing:-.02em}
 h2{font-size:20px;line-height:1.15;font-weight:800;margin:0;letter-spacing:-.01em}
 .sub{color:var(--mute);margin:6px 0 0;font-size:15px}
@@ -77,7 +81,7 @@ h2{font-size:20px;line-height:1.15;font-weight:800;margin:0;letter-spacing:-.01e
 .quote>svg{width:30px;height:30px;color:var(--acc)}
 .quote b{display:block;font-size:14px;font-weight:700}
 .quote span{font-size:17px;font-weight:600;overflow-wrap:anywhere}
-.quote.empty span{color:var(--mute);font-weight:500;font-size:15px}
+.quote.noq span{color:var(--mute);font-weight:500;font-size:15px}
 .quote .spk{position:absolute;right:16px;bottom:12px;width:18px;height:18px;color:var(--acc2);opacity:.8}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:22px}
 .stat{padding:14px 6px 12px;text-align:center;display:grid;justify-items:center;gap:1px}
@@ -277,13 +281,15 @@ textarea.rowf{min-height:96px;padding:14px;resize:vertical;display:block;font-si
 </style>
 </head>
 <body>
-<svg class="deco" viewBox="0 0 340 280" aria-hidden="true">
-  <defs><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc2)"/><stop offset="1" style="stop-color:var(--acc)"/></linearGradient></defs>
-  <path d="M340 0H118c6 44 38 70 86 78 56 10 70 62 136 74z" fill="url(#gd)" opacity=".22"/>
-  <path d="M340 0H226c-4 46 24 86 114 96z" fill="url(#gd)" opacity=".5"/>
-  <path d="M150 128c1 9 5 13 14 14-9 1-13 5-14 14-1-9-5-13-14-14 9-1 13-5 14-14z" style="fill:var(--acc2)" opacity=".7"/>
-  <path d="M300 150c.6 6 3 8.4 9 9-6 .6-8.4 3-9 9-.6-6-3-8.4-9-9 6-.6 8.4-3 9-9z" style="fill:var(--acc2)" opacity=".55"/>
-</svg>
+<div class="hero" aria-hidden="true">
+  <div class="top"></div>
+  <svg viewBox="0 0 400 170" preserveAspectRatio="none">
+    <defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--band)"/><stop offset="1" style="stop-color:var(--acc2)"/></linearGradient></defs>
+    <path d="M0 0H400V168C352 170 322 120 292 92 262 64 226 50 168 44 100 40 50 32 0 30Z" style="fill:var(--acc2)" opacity=".28"/>
+    <path d="M0 0H400V128C362 134 334 104 306 78 276 50 236 36 172 30 104 26 52 20 0 18Z" fill="url(#gd)"/>
+  </svg>
+</div>
+<div class="sbar" aria-hidden="true"></div>
 
 <main id="view"><p style="padding:40px 0;color:#888">Carregando yastarefas…</p></main>
 
@@ -620,7 +626,7 @@ function renderHome(){
   return `<div class="topbar"><button class="av" id="hAv" aria-label="Abrir seu perfil"><span>${avatarInner()}</span></button><div class="brand">yastarefas ${ic('sparkle')}</div><button class="rbtn" id="hBell" aria-label="Lembretes e notificações">${ic('bell')}${bellDot?'<span class="badge"></span>':''}</button></div>
   <h1 class="hi">Olá${name?', '+esc(name):''}! ${ic('heart')}</h1>
   <p class="sub">Que tal se organizar hoje?</p>
-  <button class="quote${qt?'':' empty'}" id="quoteBtn">${ic('star')}<div><b>Frase do dia:</b><span>${qt?'“'+esc(qt)+'”':'Toque para escrever a sua'}</span></div>${ic('sparkle','spk')}</button>
+  <button class="quote${qt?'':' noq'}" id="quoteBtn">${ic('star')}<div><b>Frase do dia:</b><span>${qt?'“'+esc(qt)+'”':'Toque para escrever a sua'}</span></div>${ic('sparkle','spk')}</button>
   <div class="stats">
     <div class="stat card"><span class="ico">${ic('checkc')}</span><b>${ts.filter(t=>t.due===td).length}</b><span>Tarefas hoje</span></div>
     <div class="stat card"><span class="ico">${ic('folder')}</span><b>${visProjects().length}</b><span>Projetos</span></div>
